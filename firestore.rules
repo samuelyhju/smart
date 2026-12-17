@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapActive() {
+      return !exists(/databases/$(database)/documents/system/ownership);
+    }
+
+    function isBootstrapOwner() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'samuelnetolopesdecarvalho@gmail.com'
+        && isBootstrapActive();
+    }
+
+    function isAdminDocPresent() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isAdminDocPresent() || isBootstrapOwner();
+    }
+
+    function isOwner() {
+      return isBootstrapOwner() || (
+        isAdminDocPresent()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner'
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidSpecs(specs) {
+      return specs is map
+        && specs.keys().hasAll([
+          'storage', 'ram', 'processor', 'screen',
+          'camera', 'battery', 'color', 'warranty', 'includedItems'
+        ])
+        && specs.keys().hasOnly([
+          'storage', 'ram', 'processor', 'screen',
+          'camera', 'battery', 'color', 'warranty', 'includedItems'
+        ])
+        && specs.storage is string && specs.storage.size() <= 120
+        && specs.ram is string && specs.ram.size() <= 120
+        && specs.processor is string && specs.processor.size() <= 140
+        && specs.screen is string && specs.screen.size() <= 140
+        && specs.camera is string && specs.camera.size() <= 180
+        && specs.battery is string && specs.battery.size() <= 140
+        && specs.color is string && specs.color.size() <= 80
+        && specs.warranty is string && specs.warranty.size() <= 140
+        && specs.includedItems is string && specs.includedItems.size() <= 400;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'name', 'brand', 'category', 'condition', 'price',
+          'inStock', 'featured', 'visible', 'imageUrl',
+          'description', 'specs', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'name', 'brand', 'category', 'condition', 'price',
+          'inStock', 'featured', 'visible', 'imageUrl',
+          'description', 'specs', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && data.category is string && data.category in ['Celulares', 'Notebooks', 'PCs', 'Tablets', 'Acessórios']
+        && data.condition is string && data.condition in ['Novo', 'Seminovo']
+        && data.price is number && data.price >= 0 && data.price <= 1000000
+        && data.inStock is bool
+        && data.featured is bool
+        && data.visible is bool
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.description is string && data.description.size() <= 2500
+        && isValidSpecs(data.specs)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && isValidId(data.updatedBy) && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'companyName', 'whatsapp', 'phone', 'instagram',
+          'address', 'addressComplement', 'hoursWeekdays',
+          'hoursSaturday', 'hoursNote', 'mapsQuery', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'companyName', 'whatsapp', 'phone', 'instagram',
+          'address', 'addressComplement', 'hoursWeekdays',
+          'hoursSaturday', 'hoursNote', 'mapsQuery', 'updatedAt', 'updatedBy'
+        ])
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 80
+        && data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 30
+        && data.phone is string && data.phone.size() <= 30
+        && data.instagram is string && data.instagram.size() <= 80
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 240
+        && data.addressComplement is string && data.addressComplement.size() <= 120
+        && data.hoursWeekdays is string && data.hoursWeekdays.size() >= 1 && data.hoursWeekdays.size() <= 80
+        && data.hoursSaturday is string && data.hoursSaturday.size() >= 1 && data.hoursSaturday.size() <= 80
+        && data.hoursNote is string && data.hoursNote.size() <= 120
+        && data.mapsQuery is string && data.mapsQuery.size() >= 1 && data.mapsQuery.size() <= 300
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && isValidId(data.updatedBy) && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminUser(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt'])
+        && data.uid is string && isValidId(data.uid) && data.uid == adminUid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role is string && data.role in ['owner', 'admin']
+        && data.addedBy is string && isValidId(data.addedBy) && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOwnershipTransfer(data) {
+      return data.keys().hasAll(['transferred', 'ownerUid', 'transferredBy', 'transferredAt'])
+        && data.keys().hasOnly(['transferred', 'ownerUid', 'transferredBy', 'transferredAt'])
+        && data.transferred == true
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.ownerUid != request.auth.uid
+        && data.transferredBy is string && isValidId(data.transferredBy) && data.transferredBy == request.auth.uid
+        && data.transferredAt == request.time
+        && existsAfter(/databases/$(database)/documents/admins/$(data.ownerUid))
+        && getAfter(/databases/$(database)/documents/admins/$(data.ownerUid)).data.role == 'owner';
+    }
+
+    // --- Collections ---
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().visible == true || isAdmin());
+      allow list: if existing().visible == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'brand', 'category', 'condition', 'price',
+          'inStock', 'featured', 'visible', 'imageUrl',
+          'description', 'specs', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'store'
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'store'
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'whatsapp', 'phone', 'instagram',
+          'address', 'addressComplement', 'hoursWeekdays',
+          'hoursSaturday', 'hoursNote', 'mapsQuery', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (
+        (isSignedIn() && request.auth.uid == adminUid) || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isOwner()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+      allow update: if isOwner()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'addedBy']);
+      allow delete: if isOwner()
+        && isValidId(adminUid)
+        && (adminUid != request.auth.uid || existsAfter(/databases/$(database)/documents/system/ownership));
+    }
+
+    match /system/{docId} {
+      allow get: if isValidId(docId) && docId == 'ownership' && isSignedIn();
+      allow list: if false;
+      allow create: if isOwner()
+        && isValidId(docId)
+        && docId == 'ownership'
+        && !exists(/databases/$(database)/documents/system/ownership)
+        && isValidOwnershipTransfer(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg4" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#1D2228"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </radialGradient>
+    <linearGradient id="brick" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#272D36"/>
+      <stop offset="100%" stop-color="#13161B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg4)"/>
+  <ellipse cx="360" cy="468" rx="190" ry="22" fill="#000000" fill-opacity="0.55"/>
+  <rect x="235" y="165" width="185" height="255" rx="22" fill="url(#brick)" stroke="#3D4654" stroke-width="2.5"/>
+  <rect x="260" y="195" width="42" height="14" rx="7" fill="#0B0D10" stroke="#6CF600" stroke-width="1.5"/>
+  <rect x="260" y="222" width="42" height="14" rx="7" fill="#0B0D10" stroke="#4D5666" stroke-width="1.5"/>
+  <text x="328" y="340" text-anchor="middle" fill="#6CF600" font-family="sans-serif" font-weight="700" font-size="28">65W</text>
+  <text x="328" y="366" text-anchor="middle" fill="#9CA3AF" font-family="sans-serif" font-size="14">GaN TURBO</text>
+  <path d="M420 295 C520 295, 560 215, 560 325 C560 425, 455 435, 515 435 L585 435" stroke="#6CF600" stroke-width="7" stroke-linecap="round" stroke-opacity="0.75"/>
+  <rect x="578" y="424" width="38" height="22" rx="5" fill="#2A313D" stroke="#6CF600" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg3" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#1D2228"/>
+      <stop offset="100%" stop-color="#0B0C0F"/>
+    </radialGradient>
+    <linearGradient id="tabscr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17241D"/>
+      <stop offset="50%" stop-color="#0E1418"/>
+      <stop offset="100%" stop-color="#121820"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg3)"/>
+  <ellipse cx="400" cy="475" rx="240" ry="20" fill="#000000" fill-opacity="0.55"/>
+  <rect x="165" y="135" width="470" height="310" rx="24" fill="#14181F" stroke="#3B4352" stroke-width="2.5"/>
+  <rect x="183" y="153" width="434" height="274" rx="12" fill="url(#tabscr)"/>
+  <circle cx="400" cy="290" r="82" stroke="#6CF600" stroke-opacity="0.3" stroke-width="2"/>
+  <circle cx="400" cy="290" r="46" fill="#6CF600" fill-opacity="0.1"/>
+  <rect x="210" y="476" width="380" height="12" rx="6" fill="#232933" stroke="#3B4352" stroke-width="1"/>
+  <polygon points="590,476 612,482 590,488" fill="#6CF600" fill-opacity="0.7"/>
+</svg>

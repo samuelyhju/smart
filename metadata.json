@@ -1,0 +1,6 @@
+{
+  "name": "Smart Tecnologia e Assistência",
+  "description": "Smart em Porto Nacional - TO: venda de celulares Apple e Xiaomi, notebooks, PCs, tablets, acessórios e assistência técnica especializada.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
